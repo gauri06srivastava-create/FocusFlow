@@ -331,3 +331,187 @@ async function loadTasks() {
 
 // Load tasks when popup opens
 loadTasks();
+
+// ======================================
+// WEBSITE BLOCKER
+// ======================================
+
+const websiteInput = document.getElementById("websiteInput");
+const addWebsiteBtn = document.getElementById("addWebsiteBtn");
+const blockedWebsiteList = document.getElementById("blockedWebsiteList");
+const blockedCount = document.getElementById("blockedCount");
+
+let blockedWebsites = [];
+
+// Save blocked websites
+async function saveBlockedWebsites() {
+    await chrome.storage.local.set({
+        blockedWebsites: blockedWebsites
+    });
+}
+
+// Load blocked websites
+async function loadBlockedWebsites() {
+    const data = await chrome.storage.local.get("blockedWebsites");
+
+    blockedWebsites = data.blockedWebsites || [];
+
+    renderBlockedWebsites();
+}
+
+// Display blocked websites
+function renderBlockedWebsites() {
+
+    blockedWebsiteList.innerHTML = "";
+
+    blockedCount.textContent =
+        `${blockedWebsites.length} Blocked`;
+
+    if (blockedWebsites.length === 0) {
+        const message = document.createElement("p");
+        message.id = "emptyBlockMessage";
+        message.textContent = "No blocked websites yet.";
+
+        blockedWebsiteList.appendChild(message);
+        return;
+    }
+
+    blockedWebsites.forEach(website => {
+
+        const item = document.createElement("div");
+        item.className = "blocked-website-item";
+
+        const domain = document.createElement("span");
+        domain.textContent = website.domain;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "remove-website-btn";
+        removeBtn.textContent = "Unblock";
+
+        removeBtn.addEventListener("click", async () => {
+            await removeWebsite(website);
+        });
+
+        item.append(domain, removeBtn);
+
+        blockedWebsiteList.appendChild(item);
+
+    });
+}
+
+// Add website to blocklist
+async function addWebsite() {
+
+    const input = websiteInput.value.trim();
+
+    if (!input) {
+        alert("Please enter a website!");
+        return;
+    }
+
+    let domain;
+
+    try {
+        const url = new URL(
+            input.includes("://") ? input : "https://" + input
+        );
+
+        if (!["http:", "https:"].includes(url.protocol)) {
+            throw new Error("Invalid protocol");
+        }
+
+        domain = url.hostname.toLowerCase().replace(/^www\./, "");
+
+        if (!domain.includes(".")) {
+            throw new Error("Invalid domain");
+        }
+
+    } catch {
+        alert("Please enter a valid website, like youtube.com");
+        return;
+    }
+
+    // Prevent duplicates
+    if (blockedWebsites.some(site => site.domain === domain)) {
+        alert("This website is already blocked!");
+        return;
+    }
+
+    // Generate a valid rule ID
+    const ruleId = Math.max(
+        1000,
+        ...blockedWebsites.map(site => site.ruleId || 0)
+    ) + 1;
+
+    const newRule = {
+        id: ruleId,
+        priority: 1,
+        action: {
+            type: "block"
+        },
+        condition: {
+    urlFilter: `||${domain}^`,
+    resourceTypes: ["main_frame", "sub_frame"]
+}
+    };
+
+    try {
+
+        // Create Chrome blocking rule
+        await chrome.declarativeNetRequest.updateDynamicRules({
+            addRules: [newRule]
+        });
+
+        // Save website
+        blockedWebsites.push({
+            domain: domain,
+            ruleId: ruleId
+        });
+
+        await saveBlockedWebsites();
+
+        renderBlockedWebsites();
+
+        websiteInput.value = "";
+
+    } catch (error) {
+        console.error("Website blocking error:", error);
+        alert("Could not block this website. Check the extension errors.");
+    }
+}
+
+// Remove website from blocklist
+async function removeWebsite(website) {
+
+    try {
+
+        await chrome.declarativeNetRequest.updateDynamicRules({
+            removeRuleIds: [website.ruleId]
+        });
+
+        blockedWebsites = blockedWebsites.filter(
+            site => site.ruleId !== website.ruleId
+        );
+
+        await saveBlockedWebsites();
+
+        renderBlockedWebsites();
+
+    } catch (error) {
+        console.error("Website unblocking error:", error);
+        alert("Could not unblock this website.");
+    }
+}
+
+// Add button event
+addWebsiteBtn.addEventListener("click", addWebsite);
+
+// Enter key support
+websiteInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        addWebsite();
+    }
+});
+
+// Load saved websites when popup opens
+loadBlockedWebsites();

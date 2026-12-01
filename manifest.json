@@ -5,10 +5,13 @@
   "version": "1.0.0",
   "description": "A smart productivity extension to help you focus.",
 
-  "permissions": [
+ "permissions": [
     "alarms",
-    "storage"
-  ],
+    "storage",
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "tabs"
+],
 
   "background": {
     "service_worker": "background/service-worker.js"

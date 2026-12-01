@@ -277,3 +277,122 @@ button {
     background: #064e3b;
     color: #6ee7b7;
 }
+
+/* ============================= */
+/* WEBSITE BLOCKER */
+/* ============================= */
+
+.blocker-section {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #334155;
+}
+
+/* Header */
+
+.blocker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.blocker-header h2 {
+    font-size: 18px;
+    color: #a78bfa;
+}
+
+#blockedCount {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+/* Website Input */
+
+.blocker-input-container {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+#websiteInput {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    background: #1e293b;
+    color: white;
+    font-size: 12px;
+    outline: none;
+}
+
+#websiteInput:focus {
+    border-color: #a78bfa;
+}
+
+#websiteInput::placeholder {
+    color: #64748b;
+}
+
+/* Block Button */
+
+#addWebsiteBtn {
+    padding: 12px 16px;
+    background: #7c3aed;
+    color: white;
+    font-size: 12px;
+    border-radius: 9px;
+    white-space: nowrap;
+}
+
+#addWebsiteBtn:hover {
+    background: #6d28d9;
+}
+
+/* Blocked Website List */
+
+.blocked-website-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+#emptyBlockMessage {
+    text-align: center;
+    padding: 15px 5px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* Individual Website Card */
+
+.blocked-website-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    color: #f8fafc;
+    font-size: 12px;
+    word-break: break-word;
+}
+
+/* Remove Button */
+
+.remove-website-btn {
+    background: #334155;
+    color: #fca5a5;
+    padding: 6px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    flex-shrink: 0;
+}
+
+.remove-website-btn:hover {
+    background: #7f1d1d;
+}

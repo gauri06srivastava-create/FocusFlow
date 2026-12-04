@@ -515,3 +515,60 @@ websiteInput.addEventListener("keydown", event => {
 
 // Load saved websites when popup opens
 loadBlockedWebsites();
+
+// ======================================
+// FOCUS ANALYTICS
+// ======================================
+
+const totalFocusTime = document.getElementById("totalFocusTime");
+const totalSessions = document.getElementById("totalSessions");
+const todaySessions = document.getElementById("todaySessions");
+
+// Get today's date
+function getAnalyticsTodayDate() {
+    const date = new Date();
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+// Load and display analytics
+async function loadAnalytics() {
+    const data = await chrome.storage.local.get("focusAnalytics");
+
+    const analytics = data.focusAnalytics || {
+        totalFocusMs: 0,
+        totalSessions: 0,
+        dailySessions: {}
+    };
+
+    const totalMinutes = Math.floor(
+        analytics.totalFocusMs / 60000
+    );
+
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    totalFocusTime.textContent =
+        hours > 0 ? `${hours}h ${minutes}m` : `${minutes} min`;
+
+    totalSessions.textContent = analytics.totalSessions;
+
+    const today = getAnalyticsTodayDate();
+
+    todaySessions.textContent =
+        analytics.dailySessions[today] || 0;
+}
+
+// Load analytics when popup opens
+loadAnalytics();
+
+// Update analytics if storage changes
+chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === "local" && changes.focusAnalytics) {
+        loadAnalytics();
+    }
+});

@@ -396,3 +396,56 @@ button {
 .remove-website-btn:hover {
     background: #7f1d1d;
 }
+
+/* ======================================
+   FOCUS ANALYTICS
+====================================== */
+
+.analytics-section {
+    margin-top: 25px;
+    padding: 18px;
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 14px;
+}
+
+.analytics-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.analytics-header h2 {
+    font-size: 17px;
+    color: #ffffff;
+}
+
+.analytics-header span {
+    font-size: 11px;
+    color: #a78bfa;
+}
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.analytics-card {
+    padding: 14px 10px;
+    background: #111827;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.analytics-card h3 {
+    color: #a78bfa;
+    font-size: 20px;
+    margin-bottom: 6px;
+}
+
+.analytics-card p {
+    color: #9ca3af;
+    font-size: 11px;
+}

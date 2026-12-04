@@ -53,6 +53,40 @@ async function startMode(mode, completedSessions) {
     return state;
 }
 
+// Get today's date in YYYY-MM-DD format
+function getTodayDate() {
+    const date = new Date();
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+// Save completed focus session analytics
+async function recordFocusSession(durationMs) {
+    const data = await chrome.storage.local.get("focusAnalytics");
+
+    const analytics = data.focusAnalytics || {
+        totalFocusMs: 0,
+        totalSessions: 0,
+        dailySessions: {}
+    };
+
+    const today = getTodayDate();
+
+    analytics.totalFocusMs += durationMs;
+    analytics.totalSessions += 1;
+
+    analytics.dailySessions[today] =
+        (analytics.dailySessions[today] || 0) + 1;
+
+    await chrome.storage.local.set({
+        focusAnalytics: analytics
+    });
+}
+
 // Handle messages from popup
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
@@ -178,6 +212,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     if (state.mode === "focus") {
 
         const completedSessions = state.completedSessions + 1;
+
+        // Record completed focus session
+        await recordFocusSession(state.durationMs);
 
         // Every 4th focus session gets a long break
         const nextMode =

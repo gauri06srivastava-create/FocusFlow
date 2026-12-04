@@ -572,3 +572,119 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
         loadAnalytics();
     }
 });
+
+// ======================================
+// 7-DAY PRODUCTIVITY CHART
+// ======================================
+
+let productivityChart = null;
+
+async function loadProductivityChart() {
+
+    const data = await chrome.storage.local.get("focusAnalytics");
+
+    const analytics = data.focusAnalytics || {
+        dailySessions: {}
+    };
+
+    const labels = [];
+    const sessionData = [];
+
+    // Get last 7 days
+    for (let i = 6; i >= 0; i--) {
+
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        const dateKey = `${year}-${month}-${day}`;
+
+        labels.push(
+            date.toLocaleDateString("en-US", {
+                weekday: "short"
+            })
+        );
+
+        sessionData.push(
+            analytics.dailySessions[dateKey] || 0
+        );
+    }
+
+    const canvas = document.getElementById("productivityChart");
+
+    if (!canvas || typeof Chart === "undefined") {
+        console.error("Chart.js or chart canvas not found!");
+        return;
+    }
+
+    // Prevent duplicate charts
+    if (productivityChart) {
+        productivityChart.destroy();
+    }
+
+    productivityChart = new Chart(canvas, {
+
+        type: "bar",
+
+        data: {
+            labels: labels,
+
+            datasets: [{
+                label: "Completed Sessions",
+                data: sessionData,
+
+                backgroundColor: "#a78bfa",
+                borderRadius: 6,
+                barThickness: 18
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0,
+                        color: "#9ca3af"
+                    },
+                    grid: {
+                        color: "#374151"
+                    }
+                },
+
+                x: {
+                    ticks: {
+                        color: "#9ca3af"
+                    },
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Load chart when popup opens
+loadProductivityChart();
+
+// Refresh chart when analytics data changes
+chrome.storage.onChanged.addListener((changes, areaName) => {
+
+    if (areaName === "local" && changes.focusAnalytics) {
+        loadProductivityChart();
+    }
+
+});

@@ -688,3 +688,159 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     }
 
 });
+
+// ======================================
+// FOCUS STREAK TRACKER
+// ======================================
+
+const currentStreakElement =
+    document.getElementById("currentStreak");
+
+const longestStreakElement =
+    document.getElementById("longestStreak");
+
+const activeDaysElement =
+    document.getElementById("activeDays");
+
+const streakMessageElement =
+    document.getElementById("streakMessage");
+
+// Format date as YYYY-MM-DD using local time
+function getStreakDateKey(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+// Convert date key into a local Date object
+function streakKeyToDate(dateKey) {
+    const [year, month, day] = dateKey.split("-").map(Number);
+
+    return new Date(year, month - 1, day);
+}
+
+// Calculate and display streaks
+async function loadStreaks() {
+
+    const data = await chrome.storage.local.get("focusAnalytics");
+
+    const analytics = data.focusAnalytics || {
+        dailySessions: {}
+    };
+
+    const dailySessions = analytics.dailySessions || {};
+
+    const today = new Date();
+    const todayKey = getStreakDateKey(today);
+
+    // Calculate active days in the last 7 days
+    let activeDays = 0;
+
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(today);
+        date.setDate(today.getDate() - i);
+
+        const dateKey = getStreakDateKey(date);
+
+        if ((dailySessions[dateKey] || 0) > 0) {
+            activeDays++;
+        }
+    }
+
+    // Calculate current streak
+    let currentStreak = 0;
+
+    const startDate = new Date(today);
+
+    // If today has no session, check yesterday
+    if ((dailySessions[todayKey] || 0) === 0) {
+        startDate.setDate(startDate.getDate() - 1);
+    }
+
+    const startKey = getStreakDateKey(startDate);
+
+    if ((dailySessions[startKey] || 0) > 0) {
+
+        const checkDate = new Date(startDate);
+
+        while (true) {
+            const key = getStreakDateKey(checkDate);
+
+            if ((dailySessions[key] || 0) === 0) {
+                break;
+            }
+
+            currentStreak++;
+            checkDate.setDate(checkDate.getDate() - 1);
+        }
+    }
+
+    // Calculate longest streak
+    const productiveDates = Object.keys(dailySessions)
+        .filter(key => dailySessions[key] > 0)
+        .sort();
+
+    let longestStreak = 0;
+    let runningStreak = 0;
+    let previousDate = null;
+
+    productiveDates.forEach(key => {
+
+        const currentDate = streakKeyToDate(key);
+
+        if (previousDate) {
+
+            const expectedDate = new Date(previousDate);
+            expectedDate.setDate(expectedDate.getDate() + 1);
+
+            if (getStreakDateKey(expectedDate) === key) {
+                runningStreak++;
+            } else {
+                runningStreak = 1;
+            }
+
+        } else {
+            runningStreak = 1;
+        }
+
+        longestStreak = Math.max(longestStreak, runningStreak);
+
+        previousDate = currentDate;
+    });
+
+currentStreakElement.textContent = `${currentStreak} 🔥`;
+longestStreakElement.textContent = `${longestStreak} 🏆`;
+activeDaysElement.textContent = `${activeDays}/7`;
+
+    // Display motivational message
+    if (currentStreak >= 30) {
+        streakMessageElement.textContent =
+            "Amazing! 30+ days of consistency! 🏆";
+    } else if (currentStreak >= 7) {
+        streakMessageElement.textContent =
+            "One week streak! Keep going! 🔥";
+    } else if (currentStreak >= 3) {
+        streakMessageElement.textContent =
+            "Great consistency! You're building a habit! 💪";
+    } else if (currentStreak > 0) {
+        streakMessageElement.textContent =
+            "Nice start! Come back tomorrow! ✨";
+    } else {
+        streakMessageElement.textContent =
+            "Complete a focus session to start your streak!";
+    }
+}
+
+// Load streaks when popup opens
+loadStreaks();
+
+// Refresh streaks when analytics change
+chrome.storage.onChanged.addListener((changes, areaName) => {
+
+    if (areaName === "local" && changes.focusAnalytics) {
+        loadStreaks();
+    }
+
+});

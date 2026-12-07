@@ -844,3 +844,154 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     }
 
 });
+// ===============================
+// ACHIEVEMENT & BADGE SYSTEM
+// ===============================
+
+const achievements = [
+    {
+        id: "starter",
+        name: "Getting Started",
+        icon: "🌱",
+        description: "Complete 10 focus sessions",
+        target: 10,
+        type: "sessions"
+    },
+    {
+        id: "focusMaster",
+        name: "Focus Master",
+        icon: "⚡",
+        description: "Complete 25 focus sessions",
+        target: 25,
+        type: "sessions"
+    },
+    {
+        id: "productivityPro",
+        name: "Productivity Pro",
+        icon: "👑",
+        description: "Complete 50 focus sessions",
+        target: 50,
+        type: "sessions"
+    },
+    {
+        id: "warrior",
+        name: "3-Day Warrior",
+        icon: "🔥",
+        description: "Build a 3-day streak",
+        target: 3,
+        type: "streak"
+    },
+    {
+        id: "champion",
+        name: "Weekly Champion",
+        icon: "🏆",
+        description: "Build a 7-day streak",
+        target: 7,
+        type: "streak"
+    },
+    {
+        id: "consistency",
+        name: "Consistency King",
+        icon: "💎",
+        description: "Build a 30-day streak",
+        target: 30,
+        type: "streak"
+    }
+];
+
+const achievementGrid = document.getElementById("achievementGrid");
+const badgeCount = document.getElementById("badgeCount");
+
+async function loadAchievements() {
+    const data = await chrome.storage.local.get([
+        "focusAnalytics",
+        "unlockedAchievements"
+    ]);
+
+    const analytics = data.focusAnalytics || {
+        totalSessions: 0
+    };
+
+    const unlockedAchievements = data.unlockedAchievements || [];
+
+    // Calculate current streak
+    const dailySessions = analytics.dailySessions || {};
+    const today = new Date();
+
+    const getDateKey = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    };
+
+    let currentStreak = 0;
+    const checkDate = new Date(today);
+
+    if (!dailySessions[getDateKey(checkDate)]) {
+        checkDate.setDate(checkDate.getDate() - 1);
+    }
+
+    while (dailySessions[getDateKey(checkDate)] > 0) {
+        currentStreak++;
+        checkDate.setDate(checkDate.getDate() - 1);
+    }
+
+    let newlyUnlocked = [...unlockedAchievements];
+
+    // Check badge conditions
+    achievements.forEach((achievement) => {
+        const progress = achievement.type === "sessions"
+            ? analytics.totalSessions
+            : currentStreak;
+
+        if (
+            progress >= achievement.target &&
+            !newlyUnlocked.includes(achievement.id)
+        ) {
+            newlyUnlocked.push(achievement.id);
+        }
+    });
+
+    // Save newly unlocked badges
+    if (newlyUnlocked.length !== unlockedAchievements.length) {
+        await chrome.storage.local.set({
+            unlockedAchievements: newlyUnlocked
+        });
+    }
+
+    // Render badges
+    achievementGrid.innerHTML = "";
+
+    achievements.forEach((achievement) => {
+        const unlocked = newlyUnlocked.includes(achievement.id);
+
+        const card = document.createElement("div");
+        card.className = `achievement-card ${unlocked ? "unlocked" : "locked"}`;
+
+        card.innerHTML = `
+            <div class="achievement-icon">
+                ${unlocked ? achievement.icon : "🔒"}
+            </div>
+            <h3>${achievement.name}</h3>
+            <p>${unlocked ? "Unlocked!" : achievement.description}</p>
+        `;
+
+        achievementGrid.appendChild(card);
+    });
+
+    badgeCount.textContent = `${newlyUnlocked.length}/6 Unlocked`;
+}
+
+// Initial load
+loadAchievements();
+
+// Refresh when analytics changes
+chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (
+        areaName === "local" &&
+        (changes.focusAnalytics || changes.unlockedAchievements)
+    ) {
+        loadAchievements();
+    }
+});

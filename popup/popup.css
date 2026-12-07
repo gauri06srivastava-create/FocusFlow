@@ -547,3 +547,68 @@ button {
     text-align: center;
     font-size: 12px;
 }
+/* Achievement Section */
+
+.achievement-section {
+    margin-top: 20px;
+    padding: 18px;
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 14px;
+}
+
+.achievement-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.achievement-header h2 {
+    font-size: 17px;
+    color: #ffffff;
+}
+
+.achievement-header span {
+    font-size: 11px;
+    color: #a78bfa;
+}
+
+.achievement-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.achievement-card {
+    padding: 14px 10px;
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.achievement-card.unlocked {
+    border-color: #a78bfa;
+    background: #25213b;
+}
+
+.achievement-icon {
+    font-size: 27px;
+    margin-bottom: 8px;
+}
+
+.achievement-card h3 {
+    font-size: 12px;
+    color: #ffffff;
+    margin-bottom: 5px;
+}
+
+.achievement-card p {
+    font-size: 10px;
+    color: #9ca3af;
+}
+
+.achievement-card.locked {
+    opacity: 0.55;
+}
